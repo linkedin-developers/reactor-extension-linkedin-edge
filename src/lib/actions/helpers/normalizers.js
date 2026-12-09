@@ -12,6 +12,7 @@ governing permissions and limitations under the License.
 
 const isSha256String = require('./isSha256String');
 const shaHashingHelper = require('./shaHashingHelper');
+const normalizePhoneInput = require('./normalizePhoneInput');
 
 const pipe =
   (...fns) =>
@@ -29,7 +30,11 @@ const lowerCase = (v) => {
 };
 
 const normalizers = {
-  emailNormalizer: pipe(lowerCase, trim, shaHashingHelper.bind(null, 'Email'))
+  emailNormalizer: pipe(lowerCase, trim, shaHashingHelper.bind(null, 'Email')),
+  phoneNormalizer: pipe(
+    normalizePhoneInput,
+    shaHashingHelper.bind(null, 'Phone Number')
+  )
 };
 
 module.exports = normalizers;

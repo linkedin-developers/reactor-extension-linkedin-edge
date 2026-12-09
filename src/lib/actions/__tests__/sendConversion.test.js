@@ -11,10 +11,17 @@ governing permissions and limitations under the License.
 
 /* eslint-disable camelcase */
 
+const { createHash, webcrypto } = require('crypto');
 const sendWebConversion = require('../sendConversion');
 const arc = {};
 
 describe('Send Conversion library module', () => {
+  beforeAll(() => {
+    if (!global.crypto) {
+      global.crypto = webcrypto;
+    }
+  });
+
   test('makes a fetch call to the provided url', () => {
     const fetch = jest.fn(() => Promise.resolve({}));
 
@@ -403,7 +410,7 @@ describe('Send Conversion library module', () => {
     });
   });
 
-  describe('hashed identifiers (version 202609)', () => {
+  describe('hashed identifiers (version 202611)', () => {
     const HASH_A = 'a'.repeat(64);
     const HASH_B = 'b'.repeat(64);
     const HASH_C = 'C'.repeat(64);
@@ -423,13 +430,13 @@ describe('Send Conversion library module', () => {
 
     const baseEvent = { conversion: '12345', conversionHappenedAt: 123 };
 
-    test('sends LinkedIn-Version 202609', async () => {
+    test('sends LinkedIn-Version 202611', async () => {
       const { fetch, promise } = run({
         user_identification: { sha256_ip_address: HASH_A },
         event: { ...baseEvent }
       });
       await promise;
-      expect(fetch.mock.calls[0][1].headers['LinkedIn-Version']).toBe('202609');
+      expect(fetch.mock.calls[0][1].headers['LinkedIn-Version']).toBe('202611');
     });
 
     test('maps sha256_ip_address to SHA256_IP_ADDRESS alongside plaintext ip', async () => {
@@ -480,6 +487,90 @@ describe('Send Conversion library module', () => {
       const { fetch, promise } = run(settings);
       await expect(promise).rejects.toThrow(
         `${section}.${field} must be a SHA256 hash`
+      );
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      ['+16505551212', '16505551212'],
+      [' +1 (650) 555-1212 ', '16505551212'],
+      ['+44.20.7946.0958', '442079460958'],
+      ['+123456789012345', '123456789012345']
+    ])('normalizes and hashes phone-only input %s', async (phone, digits) => {
+      const settings = {
+        user_identification: { sha256_phone: phone },
+        event: { ...baseEvent }
+      };
+      const { fetch, promise } = run(settings);
+      await promise;
+      const body = JSON.parse(fetch.mock.calls[0][1].body);
+      expect(body.user.userIds).toEqual([
+        {
+          idType: 'SHA256_PHONE',
+          idValue: createHash('sha256').update(digits).digest('hex')
+        }
+      ]);
+      expect(settings.user_identification.sha256_phone).toBe(phone);
+    });
+
+    test.each([HASH_A, HASH_C])(
+      'preserves phone hash %s alongside existing IDs',
+      async (phone) => {
+        const { fetch, promise } = run({
+          user_identification: {
+            sha256_email: 'email@email.com',
+            sha256_phone: phone,
+            sha256_ip_address: HASH_B
+          },
+          event: { ...baseEvent }
+        });
+        await promise;
+        const body = JSON.parse(fetch.mock.calls[0][1].body);
+        expect(body.user.userIds).toEqual([
+          {
+            idType: 'SHA256_EMAIL',
+            idValue: createHash('sha256')
+              .update('email@email.com')
+              .digest('hex')
+          },
+          { idType: 'SHA256_PHONE', idValue: phone },
+          { idType: 'SHA256_IP_ADDRESS', idValue: HASH_B }
+        ]);
+      }
+    );
+
+    test.each([
+      '',
+      '   ',
+      null,
+      undefined,
+      0,
+      false,
+      16505551212,
+      ['+16505551212'],
+      { phone: '+16505551212' },
+      '16505551212',
+      '(650) 555-1212',
+      '+06505551212',
+      '+1',
+      '+1234567890123456',
+      '+1 650 555 1212 ext 9',
+      '++16505551212',
+      '+1/650/555/1212',
+      'g'.repeat(64),
+      HASH_A + 'a',
+      ` ${HASH_A}`
+    ])('rejects invalid resolved phone %p before fetching', async (phone) => {
+      const { fetch, promise } = run({
+        user_identification: {
+          sha256_email: 'email@email.com',
+          sha256_phone: phone
+        },
+        event: { ...baseEvent }
+      });
+      await expect(promise).rejects.toThrow(
+        'Phone Number must be an international number beginning with + ' +
+          '(at most 15 digits), or a SHA256 hash (64-character HEX string).'
       );
       expect(fetch).not.toHaveBeenCalled();
     });
