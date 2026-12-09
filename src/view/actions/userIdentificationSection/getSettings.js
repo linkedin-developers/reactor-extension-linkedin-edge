@@ -32,7 +32,8 @@ export default ({
     'linkedin_first_party_ads_tracking_uuid',
     'gaid',
     'ip_address',
-    'sha256_ip_address'
+    'sha256_ip_address',
+    'sha256_phone'
   ].forEach((key) => {
     if (user_identification[key]) {
       if (!settings.user_identification) {

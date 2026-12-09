@@ -10,7 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-const { emailNormalizer } = require('./helpers/normalizers');
+const { emailNormalizer, phoneNormalizer } = require('./helpers/normalizers');
 const isSha256String = require('./helpers/isSha256String');
 
 /* eslint-disable camelcase */
@@ -86,6 +86,14 @@ const buildFetchObject = async ({
     }
   }
 
+  if (
+    Object.prototype.hasOwnProperty.call(user_identification, 'sha256_phone')
+  ) {
+    user_identification.sha256_phone = await phoneNormalizer(
+      user_identification.sha256_phone
+    );
+  }
+
   event.user = {};
   event.user.userIds = Object.keys(user_identification).map((k) => ({
     idType: ID_TYPE_MAP[k] || k.toUpperCase(),
@@ -141,13 +149,16 @@ module.exports = async ({ utils }) => {
 
   const url = 'https://api.linkedin.com/rest/conversionEvents';
   const method = 'POST';
-  const version = '202609';
+  const version = '202611';
 
   return fetch(
     url,
     await buildFetchObject({
       method,
-      settings,
+      settings: {
+        ...settings,
+        user_identification: { ...settings.user_identification }
+      },
       authentication,
       version
     })

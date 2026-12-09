@@ -13,6 +13,7 @@ governing permissions and limitations under the License.
 /* eslint-disable camelcase */
 
 import parseJson from '../../utils/parseJson';
+import normalizePhoneInput from '../../../lib/actions/helpers/normalizePhoneInput';
 import {
   isObject,
   isDataElementToken,
@@ -31,7 +32,8 @@ export default ({
     linkedin_first_party_ads_tracking_uuid,
     gaid,
     ip_address,
-    sha256_ip_address
+    sha256_ip_address,
+    sha256_phone
   } = user_identification;
 
   if (
@@ -39,16 +41,18 @@ export default ({
     !linkedin_first_party_ads_tracking_uuid &&
     !gaid &&
     !ip_address &&
-    !sha256_ip_address
+    !sha256_ip_address &&
+    !sha256_phone
   ) {
     const msg =
       // eslint-disable-next-line max-len
-      'Please provide an "Email", a "LinkedIn First Party Ads Tracking UUID", a "Google Advertising ID (GAID)", an "IP Address", or a "SHA256 hashed IP Address".';
+      'Please provide an "Email", a "LinkedIn First Party Ads Tracking UUID", a "Google Advertising ID (GAID)", an "IP Address", a "SHA256 hashed IP Address", or a "Phone Number".';
     errors['user_identification.sha256_email'] = msg;
     errors['user_identification.linkedin_first_party_ads_tracking_uuid'] = msg;
     errors['user_identification.gaid'] = msg;
     errors['user_identification.ip_address'] = msg;
     errors['user_identification.sha256_ip_address'] = msg;
+    errors['user_identification.sha256_phone'] = msg;
   }
 
   if (
@@ -58,6 +62,18 @@ export default ({
   ) {
     errors['user_identification.sha256_ip_address'] =
       'Please provide a valid SHA256 hash (64-character HEX string).';
+  }
+
+  if (
+    sha256_phone !== undefined &&
+    sha256_phone !== '' &&
+    !isDataElementToken(sha256_phone)
+  ) {
+    try {
+      normalizePhoneInput(sha256_phone);
+    } catch (error) {
+      errors['user_identification.sha256_phone'] = error.message;
+    }
   }
 
   if (userDataType === 'raw') {

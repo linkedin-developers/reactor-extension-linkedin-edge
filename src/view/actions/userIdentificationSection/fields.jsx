@@ -51,8 +51,9 @@ export default function ServerEventParametersFields() {
         <Text>
           For matching the event to an user you need to fill in at least one of
           the &rsquo;Email&rsquo;, the &rsquo;LinkedIn First Party Ads Tracking
-          UUID&rsquo;, the &rsquo;Google Advertising ID (GAID)&rsquo;, or the
-          &rsquo;IP Address&rsquo; fields.
+          UUID&rsquo;, the &rsquo;Google Advertising ID (GAID)&rsquo;, the
+          &rsquo;IP Address&rsquo;, the &rsquo;IP Address (SHA256
+          hashed)&rsquo;, or the &rsquo;Phone Number&rsquo; fields.
         </Text>
       </Content>
 
@@ -60,9 +61,8 @@ export default function ServerEventParametersFields() {
         <Info aria-label="Information about field hashing" />
         <Text>
           Before sending the data to the LinkedIn Conversions API, the extension
-          will hash and normalize the value of the Email field. The extension
-          will not hash the value of this field if a SHA256 string is already
-          present.
+          will hash and normalize the Email and Phone Number fields. Values that
+          are already SHA256 strings will not be hashed again.
         </Text>
       </Badge>
 
@@ -145,6 +145,20 @@ export default function ServerEventParametersFields() {
         description={
           "SHA256 hash of the user's IP address, as a 64-character " +
           'HEX-encoded string. Currently only IPv4 addresses are supported.'
+        }
+        supportDataElement
+      />
+
+      <WrappedTextField
+        name="user_identification.sha256_phone"
+        width="size-4600"
+        label="Phone Number (plaintext or SHA256)"
+        description={
+          'Provide a 64-character HEX SHA256 hash or an international phone ' +
+          'number beginning with + and its country calling code (at most ' +
+          '15 digits). Spaces, parentheses, hyphens, and dots are removed; ' +
+          'the leading + is removed before hashing. For example, ' +
+          '+1 (650) 555-1212 is hashed as 16505551212.'
         }
         supportDataElement
       />

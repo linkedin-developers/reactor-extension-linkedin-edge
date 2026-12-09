@@ -33,6 +33,7 @@ afterEach(() => {
 
 const getFormFields = () => ({
   emailInput: screen.getByLabelText(/email/i),
+  phoneInput: screen.getByLabelText(/phone number/i),
   linkedinUuidInput: screen.getByLabelText(
     /linkedin first party ads tracking uuid/i,
     {
@@ -63,6 +64,7 @@ describe('Send Conversion view', () => {
       settings: {
         user_identification: {
           sha256_email: 'email@email.com',
+          sha256_phone: '+1 (650) 555-1212',
           linkedin_first_party_ads_tracking_uuid: 'abc'
         },
         user_data: {
@@ -85,6 +87,7 @@ describe('Send Conversion view', () => {
 
     const {
       emailInput,
+      phoneInput,
       linkedinUuidInput,
       userDataRawTextarea,
       conversionInput,
@@ -96,6 +99,7 @@ describe('Send Conversion view', () => {
     } = getFormFields();
 
     expect(emailInput.value).toBe('email@email.com');
+    expect(phoneInput.value).toBe('+1 (650) 555-1212');
     expect(linkedinUuidInput.value).toBe('abc');
     expect(conversionInput.value).toBe('123');
     expect(conversionTimeInput.value).toBe('123');
@@ -119,6 +123,7 @@ describe('Send Conversion view', () => {
 
     const {
       emailInput,
+      phoneInput,
       linkedinUuidInput,
       conversionInput,
       conversionTimeInput,
@@ -130,6 +135,7 @@ describe('Send Conversion view', () => {
     } = getFormFields();
 
     await changeComboboxValue(emailInput, 'email');
+    await changeComboboxValue(phoneInput, '+16505551212');
     await changeComboboxValue(linkedinUuidInput, 'uuid');
     await changeInputValue(conversionInput, 'ABC');
     await changeInputValue(conversionTimeInput, '5');
@@ -142,6 +148,7 @@ describe('Send Conversion view', () => {
     expect(extensionBridge.getSettings()).toEqual({
       user_identification: {
         sha256_email: 'email',
+        sha256_phone: '+16505551212',
         linkedin_first_party_ads_tracking_uuid: 'uuid'
       },
       event: {
